@@ -9,3 +9,4 @@ Unstructured[pdf, csv, txt, json]
 langchain_google_genai
 chromadb
 faiss-cpu
+rank_bm25
