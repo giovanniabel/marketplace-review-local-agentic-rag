@@ -1,212 +1,115 @@
-# 🚀 LangChain Course – Build Real-World AI Applications Step by Step
+# Aether Reviews: Agentic RAG Product Intelligence Pipeline
 
-![LangChain](https://img.shields.io/badge/LangChain-Framework-blue)
-![Python](https://img.shields.io/badge/Python-3.9%2B-green)
-![LLM](https://img.shields.io/badge/LLMs-GPT%20%7C%20OpenAI-orange)
-![Status](https://img.shields.io/badge/Status-Active-success)
-
-> 🔥 **Learn LangChain from scratch and build intelligent AI systems with LLMs, embeddings, vector databases, and retrieval pipelines.**  
-> This repository is a **complete hands-on LangChain course**, designed to take you from **fundamentals to real-world AI applications**.
+An end-to-end, production-grade local **Agentic RAG (Retrieval-Augmented Generation) Pipeline** designed to ingest, embed, index, and reason over web-scraped product reviews. The system uses a LangChain-driven tool-calling agent to dynamically query a local vector database and deliver high-fidelity sentiment analysis and product intelligence.
 
 ---
 
-## 📌 About This Repository
+## 🏛️ System Architecture
 
-**LangChain_Course** is a structured, notebook-based learning course that teaches you how to use **LangChain**, a powerful framework for building applications powered by Large Language Models (LLMs).
+The pipeline is decoupled into four isolated phases: **Data Acquisition**, **Knowledge Indexing**, **Agentic Reasoning**, and **High-Fidelity Presentation**.
 
-Instead of just calling an LLM API, LangChain allows you to:
-- Chain multiple LLM calls together  
-- Add memory and reasoning  
-- Connect LLMs with documents, PDFs, and external data  
-- Build Retrieval-Augmented Generation (RAG) systems  
-- Create production-ready AI workflows  
+```mermaid
+flowchart TD
+    subgraph Data_Acquisition ["1. Data Acquisition"]
+        A[Amazon Product Pages] -->|Bright Data Proxy API| B[Resilient Web Scraper]
+        B -->|JSON Lines Serialization| C[(Raw Data Store: data.jsonl)]
+    end
 
-This repository focuses on **learning by building**, not theory alone.
+    subgraph Knowledge_Indexing ["2. Knowledge Indexing"]
+        C --> D[Document Loader]
+        D -->|Character Spanned Splitter| E[Semantic Text Chunking]
+        E -->|Ollama: mxbai-embed-large| F[Vector Embeddings Model]
+        F --> G[(Local Vector Index: Qdrant DB)]
+    end
 
----
+    subgraph Agentic_Reasoning ["3. Agentic Reasoning"]
+        H[User Query] --> I[LangChain Agent Executor]
+        I -->|Agent Logic Loop| J{Requires Context?}
+        J -->|Yes| K[Tool: retrieve]
+        K -->|Similarity Search k=2| G
+        G -->|Document Serializer| K
+        K -->|Context Injected| I
+        J -->|No / Pure Synthesis| L[LLM: Llama 3.2 3B]
+        I -->|Prompt Template| L
+        L -->|Response Synthesis| M[AI Message with Sources]
+    end
 
-## 🎯 Who Is This Course For?
-
-This course is ideal for:
-
-✅ Data Scientists  
-✅ AI / ML Engineers  
-✅ Backend Developers  
-✅ Students learning Generative AI  
-✅ Anyone who wants to build **real AI apps using LLMs**
-
-**Prerequisites:**
-- Basic Python knowledge  
-- Curiosity about AI 🤖  
-
----
-
-## 🧠 What You Will Learn (Step-by-Step)
-
-This course is carefully structured so that **each notebook builds on the previous one**.
-
-### 🔹 1. Understanding LLMs
-📓 `01_llm.ipynb`
-- What are Large Language Models?
-- How LangChain interacts with LLMs
-- Making your first LLM call
-
----
-
-### 🔹 2. Prompt Engineering with Templates
-📓 `02_Prompttemplate.ipynb`
-- Why prompt templates matter
-- Dynamic prompts
-- Reusable prompt design
+    subgraph High_Fidelity_Presentation ["4. Presentation Layer"]
+        M --> N[Aether Reviews UI: Streamlit]
+        N -->|Regex Parser| O[Verified Reference badge Parser]
+        O -->|Rendered Glassmorphism View| P[User UI]
+    end
+    
+    style Data_Acquisition fill:#1e1e2f,stroke:#7f00ff,stroke-width:2px;
+    style Knowledge_Indexing fill:#1e1e2f,stroke:#06b6d4,stroke-width:2px;
+    style Agentic_Reasoning fill:#1e1e2f,stroke:#ec4899,stroke-width:2px;
+    style High_Fidelity_Presentation fill:#1e1e2f,stroke:#10b981,stroke-width:2px;
+```
 
 ---
 
-### 🔹 3. Structured Outputs from LLMs
-📓 `03_Structured_output.ipynb`
-- Getting predictable outputs
-- JSON-like responses
-- Making LLM outputs application-friendly
+## 🛠️ Tech Stack & Engineering Choices
+
+| Component | Technical Implementation | Rationale |
+| :--- | :--- | :--- |
+| **Data Scraping** | Bright Data Proxy API Integration | Ensures resilient, anti-bot-resistant data extraction from high-security domains (e.g., Amazon product and review structures). |
+| **Orchestration** | LangChain Core (Agents & Tools) | Implements an **Agentic RAG pattern** (via `create_tool_calling_agent`) instead of a basic sequence chain. The agent dynamically decides when local knowledge retrieval is required. |
+| **LLM Engine** | Ollama (`llama3.2:3b`) / Configurable Hosted Provider | Local execution ensures data privacy, zero-cost development iterations, and latency optimization. |
+| **Embeddings** | Ollama (`mxbai-embed-large`) | State-of-the-art local 1024-dimension embedding model trained specifically for search and retrieval similarity accuracy. |
+| **Vector Index** | Qdrant DB / Pinecone-ready | Lightweight local persistence supporting rapid vector index CRUD operations and semantic similarity queries. |
+| **Front-End Layer** | Streamlit (Custom styled + Custom CSS injection) | High-fidelity design utilizing responsive glassmorphic cards, radial background mesh gradients, animated messages, and custom DOM overrides. |
 
 ---
 
-### 🔹 4. Output Parsers
-📓 `04_Output_parser.ipynb`
-- Parsing raw LLM responses
-- Converting outputs into clean formats
-- Error-safe AI responses
+## ⚡ Key Technical Features & Implementations
+
+### 1. Dynamic Tool-Calling Agent Loop
+Unlike static RAG systems that force a retriever lookup on every prompt, Aether uses an **Agent Executor** that reasons about the user's intent. The agent has access to a specialized, type-safe `@tool` called `retrieve`. 
+* **Self-directed querying**: The LLM analyzes the question and constructs the exact semantic search parameter mapping needed for the Qdrant similarity search query.
+
+### 2. Verified Reference Badge Parsing
+Instead of spewing raw, unformatted URL text (like long Amazon referral links), the frontend engine incorporates a custom regex compilation step that intercepts assistant responses:
+* Extracts and sanitizes the source URLs.
+* Strips trailing text clutter.
+* Dynamically compiles and injects responsive, clean HTML capsules into the Streamlit DOM, mapping links to readable tags (e.g., `Amazon Store Page 🛒` or `Lenovo Product Details 🎮`).
+
+### 3. Session Diagnostics Sidebar
+Designed for transparency, the system tracks real-time database, model, and activity states, reporting:
+* Active reasoning model and embedding provider.
+* Active Vector Store storage directory location.
+* Live message counter to monitor state footprint.
 
 ---
 
-### 🔹 5. Chains in LangChain
-📓 `05_Chain.ipynb`
-- What are chains?
-- Combining prompts + LLMs
-- Building reusable AI pipelines
+## 🚀 Execution & Pipeline Setup
 
----
+### 1. Environment Variables Config (`.env`)
+Provide the following configuration to coordinate the local/remote providers:
+```ini
+# Vector Database Specs
+DATABASE_LOCATION="qdrant_db"
+COLLECTION_NAME="rag_data"
 
-### 🔹 6. Document Loaders
-📓 `06_Document_loader.ipynb`
-- Loading text files and PDFs
-- Preparing data for AI processing
-- Working with real documents
+# LLM & Embeddings Provider Configuration
+EMBEDDING_MODEL="mxbai-embed-large"
+CHAT_MODEL="llama3.2:3b"
+MODEL_PROVIDER="ollama"
 
----
+# External Integrations (Optional)
+PINECONE_API_KEY="your_pinecone_key"
+BRIGHTDATA_API_KEY="your_brightdata_key"
+```
 
-### 🔹 7. Text Splitters
-📓 `07_Text_spilter.ipynb`
-- Why text splitting is crucial
-- Chunking strategies
-- Preparing documents for embeddings
-
----
-
-### 🔹 8. Embeddings
-📓 `08_Embeddings.ipynb`
-- What are embeddings?
-- Converting text into vectors
-- Semantic similarity explained
-
----
-
-### 🔹 9. Vector Stores
-📓 `09_Vector_Store.ipynb`
-- Storing embeddings
-- Vector similarity search
-- Foundations of RAG systems
-
----
-
-### 🔹 10. Retrievers (RAG Core)
-📓 `10_retriever.ipynb`
-- How retrievers work
-- Fetching relevant context
-- Building Retrieval-Augmented Generation pipelines
-
----
-
-## 📂 Repository Structure
+### 2. Pipeline Execution Steps
+Execute the pipeline segments sequentially:
 
 ```bash
-LangChain_Course/
-│
-├── 01_llm.ipynb
-├── 02_Prompttemplate.ipynb
-├── 03_Structured_output.ipynb
-├── 04_Output_parser.ipynb
-├── 05_Chain.ipynb
-├── 06_Document_loader.ipynb
-├── 07_Text_spilter.ipynb
-├── 08_Embeddings.ipynb
-├── 09_Vector_Store.ipynb
-├── 10_retriever.ipynb
-│
-├── data/          # Sample datasets
-├── pdf_file/      # Example PDF documents
-├── requirements.txt
-└── README.md
+# 1. Scrape raw product data and reviews
+python 1_scraping_amazon.py
 
+# 2. Extract, chunk, embed, and ingest into the local vector index
+python 2_chunking_embedding_ingestion.py
+
+# 3. Launch the high-fidelity agentic intelligence UI
+streamlit run 3_chatbot.py
 ```
-
-
-
-## ⚙️ Installation & Setup
-### 1️⃣ Clone the Repository
-``` bash
-git clone https://github.com/samanwaya938/LangChain_Course.git
-```
-```bash
-cd LangChain_Course
-```
-
-### 2️⃣ Install Dependencies
-``` bash
-pip install -r requirements.txt
-```
-
-### 3️⃣ Run the Notebooks
-``` bash
-jupyter notebook
-```
-
-
-## 🚀 What You’ll Be Able to Build After This Course
-✔ AI-powered chatbots
-✔ PDF / document Q&A systems
-✔ Retrieval-Augmented Generation (RAG) apps
-✔ Smart assistants with memory
-✔ Production-ready AI pipelines
-
-
-## 🌟 Why This Repository Is Special
-✨ Beginner-friendly
-✨ Step-by-step learning
-✨ Practical, real-world focus
-✨ Clean and understandable notebooks
-✨ Perfect foundation for advanced AI agents
-
-
-## 🤝 Contributing
-Contributions are welcome!
-Feel free to:
-
-- Add new notebooks
-- Improve explanations
-- Fix bugs
-- Suggest enhancements via Issues
-
-
-## 📢 Stay Connected
-If this repository helps you:
-⭐ Star the repo
-🍴 Fork it
-📢 Share it with others learning LangChain
-
-
-## 🧠 Final Note
-
-LangChain is a core skill for modern AI developers.
-This repository gives you the practical foundation needed to confidently build intelligent AI systems.
-
-Happy Learning 🚀🤖
-
